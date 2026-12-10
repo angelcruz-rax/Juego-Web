@@ -59,4 +59,9 @@ footer{
     border-top:2px solid var(--acento);
 }
 
-
+#gameCanvas{
+    background-color: var(--panel);
+    border:2px solid var(--principal);
+    max-width: 95vw;
+    margin: 1rem 0;
+}
