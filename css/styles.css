@@ -1,0 +1,33 @@
+@font-face {
+    font-family: "orbitron";
+    src: url("../fonts/Orbitron/Orbitron-VariableFont_wght.ttf");
+}
+
+@font-face {
+    font-family: "rajdhani";
+    src: url("../fonts/Rajdhani/Rajdhani-Regular.ttf");
+}
+
+:root {
+    --fondo: #0D0221;
+    --panel: #1A1038;
+    --principal: #FCEE0A;
+    --acento: #00F0FF;
+    --alerta: #FF003C;
+    --texto: #E6F7FF;
+    --font_titulo: "orbitron", sans-serif;
+    --font_general: "rajdhani", sans-serif;
+}
+
+body{
+    background-color: var(--fondo);
+    color: var(--texto);
+    margin: 0%;
+    font-family: var(--font_general);
+
+}
+
+h1{
+    font-family: var(--font_titulo);
+    color: var(--principal);
+}
