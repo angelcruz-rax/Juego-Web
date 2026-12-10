@@ -1,3 +1,7 @@
+*{
+    box-sizing: border-box;
+}
+
 @font-face {
     font-family: "orbitron";
     src: url("../fonts/Orbitron/Orbitron-VariableFont_wght.ttf");
@@ -24,10 +28,35 @@ body{
     color: var(--texto);
     margin: 0%;
     font-family: var(--font_general);
-
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
 }
 
 h1{
     font-family: var(--font_titulo);
     color: var(--principal);
 }
+
+main{
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+header{
+    background-color: var(--panel);
+    text-align: center;
+    padding: 1rem;
+    border-bottom:2px solid var(--acento);
+}
+
+footer{
+    background-color: var(--panel);
+    text-align: center;
+    padding: 1rem;
+    border-top:2px solid var(--acento);
+}
+
+
