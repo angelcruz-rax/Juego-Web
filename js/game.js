@@ -13,6 +13,9 @@ window.addEventListener('keydown',function(e){
 })
 
 const balconyWidth = 140;
+const enemies=[];
+let enemySpawnTimer = 0;
+let enemySpawnInterval = 120;
 
 let background;
 
@@ -49,7 +52,38 @@ let snow = Sprite({
     gravity: 0.8,
     jumpForce:-21,
     isGrounded:false,
+    facing: 1,
+    isAttacking: false,
+    attackTimer: 0,
+    attackCooldown: 0
 });
+
+let slash = Sprite({
+    width: 48,
+    height: 44,
+
+    render: function(){
+        context.save()
+        context.beginPath();
+        if (snow.facing == 1){
+            context.arc(0, slash.height / 2, 42, -Math.PI / 2, Math.PI / 2, false)
+        }else{
+            context.arc(slash.width, slash.height / 2, 42, -Math.PI / 2, Math.PI / 2, true)
+        }
+
+        context.lineCap = 'round';
+        context.strokeStyle = '#00F0FF';
+        context.lineWidth = 10;
+        context.shadowColor = '#00F0FF'
+        context.shadowBlur = 12
+        context.stroke()
+        context.strokeStyle = '#FFFFFF'
+        context.lineWidth = 3;
+        context.stroke();
+
+        context.restore()
+    },
+})
 
 let loop = GameLoop({
 
@@ -57,9 +91,11 @@ let loop = GameLoop({
 
         if (keyPressed('arrowleft') || keyPressed('a')){
             snow.x -= snow.speed;
+            snow.facing = -1
         }
         if (keyPressed('arrowright') || keyPressed('d')){
             snow.x += snow.speed;
+            snow.facing = 1
         }
 
         if ((keyPressed('arrowup') || keyPressed('w')) && snow.isGrounded === true) {
@@ -95,12 +131,94 @@ let loop = GameLoop({
                 snow.isGrounded = true;
             }
         });
+
+        //ataque
+
+        if (snow.attackCooldown > 0){
+            snow.attackCooldown -= 1;
+        }
+
+        if (keyPressed('space') && !snow.isAttacking && snow.attackCooldown <= 0){
+            slash.dir = snow.facing
+            snow.isAttacking = true;
+            snow.attackTimer = 8;
+            snow.attackCooldown = 20;
+        }
+        
+        if(snow.isAttacking){
+            slash.y = snow.y + 6
+            if(snow.facing == 1){
+                slash.x = snow.x + snow.width
+            }else{
+                slash.x = snow.x - slash.width
+            }
+            snow.attackTimer -= 1;
+            if (snow.attackTimer <= 0){
+                snow.isAttacking = false
+            }
+        }
+
+        //enemigos
+        enemySpawnTimer += 1;
+
+        if (enemySpawnTimer >= enemySpawnInterval){
+            enemySpawnTimer = 0;
+            let side = Math.random() < 0.5;
+            let heigh = Math.random() < 0.5;
+            
+            let spawnX;
+            if (side){
+                spawnX = 20
+            }else{
+                spawnX = canvas.width - 52
+            }
+
+            let spawnY;
+            if (heigh){
+                spawnY = leftBalcony.y - 56
+            }else{
+                spawnY = floor.y - 56
+            }
+
+            let newenemy = Sprite({
+            x: spawnX,
+            y: spawnY,
+            width: 32,
+            height: 56,
+            color: '#FF003C',
+            speed: 2,
+            shootTimer: 75,
+            side
+            })
+
+            enemies.push(newenemy);
+        }
+
+        for (let i = enemies.length - 1; i >= 0; i--){
+            let newenemy = enemies [i];
+            if (newenemy.side && newenemy.x < 145){
+                newenemy.x += newenemy.speed
+            }else if (newenemy.side == false && newenemy.x > canvas.width - 145 - newenemy.width ){
+                newenemy.x -= newenemy.speed
+            }
+
+            if (snow.isAttacking && slash.x < newenemy.x + newenemy.width && slash.x + slash.width > newenemy.x && slash.y < newenemy.y + newenemy.height && slash.y + slash.height > newenemy.y){
+                enemies.splice(i, 1);
+            }
+        }
+
+
     },
 
     render: function(){
         background.render();
         snow.render();
+        if(snow.isAttacking){
+            slash.render();
+        }
+        enemies.forEach(function(newenemy) { newenemy.render(); });
     }
+
 });
 
 load('assets/bg.jpeg').then(function(){            //creacion de promesa para esperar a que se cargue la imagen
