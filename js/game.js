@@ -51,7 +51,7 @@ let snow = Sprite({
     height:56,
     x: canvas.width / 2 - 16,
     y: floor.y - 56,
-    color: '#FCEE0A',
+    //color: '#FCEE0A',
     speed: 6,
     dy:0,
     gravity: 0.8,
@@ -60,7 +60,12 @@ let snow = Sprite({
     facing: 1,
     isAttacking: false,
     attackTimer: 0,
-    attackCooldown: 0
+    attackCooldown: 0,
+    render: function() {
+        if (this.image) {
+            context.drawImage(this.image, -37, -32, 108, 108);
+        }
+    }
 });
 
 
@@ -72,9 +77,9 @@ let slash = Sprite({
         context.save()
         context.beginPath();
         if (snow.facing == 1){
-            context.arc(0, slash.height / 2, 42, -Math.PI / 2, Math.PI / 2, false)
+            context.arc(0, slash.height / 2, 36, -Math.PI / 2, Math.PI / 2, false)
         }else{
-            context.arc(slash.width, slash.height / 2, 42, -Math.PI / 2, Math.PI / 2, true)
+            context.arc(slash.width, slash.height / 2, 36, -Math.PI / 2, Math.PI / 2, true)
         }
 
         context.lineCap = 'round';
@@ -115,10 +120,12 @@ let loop = GameLoop({
         if (keyPressed('arrowleft') || keyPressed('a')){
             snow.x -= snow.speed;
             snow.facing = -1
+            snow.image = imageAssets['assets/prota1'];
         }
         if (keyPressed('arrowright') || keyPressed('d')){
             snow.x += snow.speed;
             snow.facing = 1
+            snow.image = imageAssets['assets/prota2'];
         }
 
         if ((keyPressed('arrowup') || keyPressed('w')) && snow.isGrounded === true) {
@@ -139,6 +146,8 @@ let loop = GameLoop({
 
         snow.dy += snow.gravity;
         snow.y += snow.dy;
+
+        snow.isGrounded = false;
 
         if(snow.y + snow.height >= floor.y){
             snow.y = floor.y - snow.height;
@@ -169,7 +178,7 @@ let loop = GameLoop({
         }
         
         if(snow.isAttacking){
-            slash.y = snow.y + 6
+            slash.y = snow.y - 8;
             if(snow.facing == 1){
                 slash.x = snow.x + snow.width
             }else{
@@ -203,30 +212,39 @@ let loop = GameLoop({
                 spawnY = floor.y - 56
             }
 
+            let enemyImg = side ? imageAssets['assets/enemyR'] : imageAssets['assets/enemyL'];
+
             let newenemy = Sprite({
-            x: spawnX,
-            y: spawnY,
-            width: 32,
-            height: 56,
-            color: '#FF003C',
-            speed: 2,
-            shootTimer: 75,
-            side
-            })
+                x: spawnX,
+                y: spawnY,
+                width: 32,
+                height: 56,
+                image: enemyImg,
+                speed: 2,
+                shootTimer: 75,
+                side,
+                render: function() {
+                    if (this.image) {
+                        context.drawImage(this.image, -10, -14 , 52, 78);
+                    }
+                }
+            });
+
 
             enemies.push(newenemy);
         }
 
         for (let i = enemies.length - 1; i >= 0; i--){
             let newenemy = enemies [i];
-            if (newenemy.side && newenemy.x < 145){
+            if (newenemy.side && newenemy.x < 125){
                 newenemy.x += newenemy.speed
-            }else if (newenemy.side == false && newenemy.x > canvas.width - 145 - newenemy.width ){
+            }else if (newenemy.side == false && newenemy.x > canvas.width - 125 - newenemy.width ){
                 newenemy.x -= newenemy.speed
             }
 
             if (snow.isAttacking && slash.x < newenemy.x + newenemy.width && slash.x + slash.width > newenemy.x && slash.y < newenemy.y + newenemy.height && slash.y + slash.height > newenemy.y){
                 enemies.splice(i, 1);
+                continue
                 score += 1;
                 if (enemySpawnInterval > 45){
                     enemySpawnInterval -= 2;
@@ -235,30 +253,38 @@ let loop = GameLoop({
 
             //balas
 
-            newenemy.shootTimer -= 1
+                        newenemy.shootTimer -= 1;
             if (newenemy.shootTimer <= 0){
                 newenemy.shootTimer = 140;
                 if (newenemy.side){
-                    bulletX= newenemy.x + newenemy.width
-                }else{
-                    bulletX= newenemy.x - 14
+                    bulletX = newenemy.x + 38;
+                    bulletDir = 1;
+                } else {
+                    bulletX = newenemy.x - 20;
+                    bulletDir = -1;
                 }
-                if (newenemy.side){
-                    bulletDir = 1
-                }else{
-                    bulletDir = -1
-                }
+
             let bullet = Sprite({
                 x: bulletX,
-                y: newenemy.y + 22,
+                y: newenemy.y + 13,
                 width: 14,
                 height: 6,
                 color: '#FF003C',
                 speed: 5,
                 dir: bulletDir,
-                reflected: false
-            })
-            bullets.push(bullet)
+                reflected: false,
+                render: function() {
+                    context.save();
+                    context.fillStyle = this.color;
+                    context.shadowColor = this.color;
+                    context.shadowBlur = 10;
+                    context.fillRect(0, 0, this.width, this.height);
+                    context.fillStyle = '#FFFFFF';
+                    context.fillRect(2, 2, this.width - 4, this.height - 4);
+                    context.restore();
+                }
+            });
+            bullets.push(bullet);
             }
         }
 
@@ -341,18 +367,22 @@ let loop = GameLoop({
 
 });
 
-load('assets/bg.jpeg').then(function(){            //creacion de promesa para esperar a que se cargue la imagen
+load('assets/bg.jpeg', 'assets/prota1.png', 'assets/prota2.png', 'assets/enemyR.png', 'assets/enemyL.png').then(function(){
     let img = imageAssets['assets/bg'];
     background = Sprite({
-        x:0,
-        y:0,
+        x: 0,
+        y: 0,
         width: canvas.width,
         height: canvas.height,
-        image:img,
+        image: img,
         scaleX: canvas.width / img.width,
         scaleY: canvas.height / img.height
     });
 
+    let imgSnow = imageAssets['assets/prota1'];
+    snow.image = imgSnow;
+
     loop.start();
 });
+
 
