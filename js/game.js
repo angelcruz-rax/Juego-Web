@@ -14,8 +14,14 @@ window.addEventListener('keydown',function(e){
 
 const balconyWidth = 140;
 const enemies=[];
+const bullets = [];
 let enemySpawnTimer = 0;
 let enemySpawnInterval = 120;
+let bulletX;
+let bulletDir;
+let lives = 5;
+let score = 0;
+let gameOver = false;
 
 let background;
 
@@ -34,7 +40,6 @@ let leftBalcony = Sprite({
 })
 
 let rightBalcony = Sprite({
-    color: 'rgba(0,240,255,0.4)',
     width: 195,
     height: 16,
     y: 352,
@@ -50,13 +55,14 @@ let snow = Sprite({
     speed: 6,
     dy:0,
     gravity: 0.8,
-    jumpForce:-21,
+    jumpForce:-18,
     isGrounded:false,
     facing: 1,
     isAttacking: false,
     attackTimer: 0,
     attackCooldown: 0
 });
+
 
 let slash = Sprite({
     width: 48,
@@ -88,6 +94,23 @@ let slash = Sprite({
 let loop = GameLoop({
 
     update: function(){
+
+        if (gameOver){
+            if (keyPressed('r') || keyPressed('enter')){
+                lives = 5;
+                score = 0;
+                gameOver = false;
+                enemySpawnInterval = 120;
+                enemySpawnTimer = 0;
+                enemies.length = 0;
+                bullets.length = 0;
+                snow.x = canvas.width / 2 - 16;
+                snow.y = floor.y - 56;
+                snow.dy = 0;
+                snow.isAttacking = false;
+            }
+            return;
+        }
 
         if (keyPressed('arrowleft') || keyPressed('a')){
             snow.x -= snow.speed;
@@ -204,7 +227,81 @@ let loop = GameLoop({
 
             if (snow.isAttacking && slash.x < newenemy.x + newenemy.width && slash.x + slash.width > newenemy.x && slash.y < newenemy.y + newenemy.height && slash.y + slash.height > newenemy.y){
                 enemies.splice(i, 1);
+                score += 1;
+                if (enemySpawnInterval > 45){
+                    enemySpawnInterval -= 2;
+                }
             }
+
+            //balas
+
+            newenemy.shootTimer -= 1
+            if (newenemy.shootTimer <= 0){
+                newenemy.shootTimer = 140;
+                if (newenemy.side){
+                    bulletX= newenemy.x + newenemy.width
+                }else{
+                    bulletX= newenemy.x - 14
+                }
+                if (newenemy.side){
+                    bulletDir = 1
+                }else{
+                    bulletDir = -1
+                }
+            let bullet = Sprite({
+                x: bulletX,
+                y: newenemy.y + 22,
+                width: 14,
+                height: 6,
+                color: '#FF003C',
+                speed: 5,
+                dir: bulletDir,
+                reflected: false
+            })
+            bullets.push(bullet)
+            }
+        }
+
+        for (let i = bullets.length - 1; i >= 0; i--){
+            let bullet = bullets[i];
+            let bulletDestroyed = false;
+            bullet.x += bullet.speed * bullet.dir
+            //parry
+            if (snow.isAttacking && !bullet.reflected && slash.x < bullet.x + bullet.width && slash.x + slash.width > bullet.x && slash.y < bullet.y + bullet.height && slash.y + slash.height > bullet.y) {
+                bullet.dir *= -1
+                bullet.speed = 11
+                bullet.reflected = true
+                bullet.color = '#00F0FF'
+            }
+            if (bullet.reflected){
+                for (let j = enemies.length - 1; j >= 0; j--){
+                    let target = enemies[j];
+                    if (bullet.x < target.x + target.width && bullet.x + bullet.width > target.x && bullet.y < target.y + target.height && bullet.y + bullet.height > target.y) {
+                        enemies.splice(j ,1);
+                        bullets.splice(i ,1);
+                        bulletDestroyed = true;
+                        score += 2;
+                        if (enemySpawnInterval > 45){
+                            enemySpawnInterval -= 2;
+                        }
+                        break
+                    }
+                }
+            }
+            if (!bulletDestroyed){
+                if (!bullet.reflected && snow.x < bullet.x + bullet.width && snow.x + snow.width > bullet.x && snow.y < bullet.y + bullet.height && snow.y + snow.height > bullet.y){
+                    bullets.splice(i, 1);
+                    lives -= 1;
+                    if (lives <= 0){
+                        gameOver = true;
+                    }
+                    bulletDestroyed = true
+                }
+                if (!bulletDestroyed && (bullet.x < 0 || bullet.x > canvas.width)){
+                    bullets.splice(i, 1)
+                }
+            }
+            
         }
 
 
@@ -217,6 +314,29 @@ let loop = GameLoop({
             slash.render();
         }
         enemies.forEach(function(newenemy) { newenemy.render(); });
+        bullets.forEach(function(bullet) { bullet.render(); });
+
+        context.save()
+
+        context.font = 'bold 20px Orbitron, sans-serif'
+        context.fillStyle = '#E6F7FF'
+        context.textAlign = 'left'
+        context.fillText('LIVES: ' + lives, 24, 36 )
+        context.fillText('KILLS: ' + score, 24, 66)
+
+        if (gameOver){
+            context.fillStyle = 'rgba(13, 2, 33, 0.78)'
+            context.fillRect(0, 0, canvas.width, canvas.height)
+            context.textAlign = 'center'
+            context.fillStyle = '#FF003C'
+            context.font = 'bold 48px Orbitron, sans-serif'
+            context.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 20)
+            context.fillStyle = '#00F0FF'
+            context.font = 'bold 22px Orbitron, sans-serif'
+            context.fillText('TOTAL KILLS: ' + score, canvas.width / 2, canvas.height / 2 + 25)
+            context.fillText('PRESS R OR ENTER TO RESTART', canvas.width / 2, canvas.height / 2 + 65)
+        }   
+        context.restore()
     }
 
 });
